@@ -194,6 +194,8 @@ window.__ModuleLoader__.load({
     function QuotaCapsule() {
       const [state, setState] = React.useState(null)
       const [busy, setBusy] = React.useState(false)
+      const [loginBusy, setLoginBusy] = React.useState(null)
+      const [loginError, setLoginError] = React.useState(null)
       const [error, setError] = React.useState(null)
       const [hover, setHover] = React.useState(false)
       const [pos, setPos] = React.useState(null)
@@ -210,6 +212,7 @@ window.__ModuleLoader__.load({
       const closeTimer = React.useRef(null)
       const dragRef = React.useRef(null)
       const hasState = state !== null
+      const logins = Array.isArray(state?.logins) ? state.logins : []
 
       const load = React.useCallback(async () => {
         try {
@@ -230,6 +233,12 @@ window.__ModuleLoader__.load({
         const timer = setInterval(() => { void load() }, 60000)
         return () => { clearInterval(timer) }
       }, [load])
+
+      React.useEffect(() => {
+        if (!logins.length) return undefined
+        const timer = setInterval(() => { void load() }, 2000)
+        return () => { clearInterval(timer) }
+      }, [logins.length, load])
 
       React.useEffect(() => {
         const timer = setInterval(() => setTick((v) => v + 1), 30000)
@@ -365,6 +374,38 @@ window.__ModuleLoader__.load({
           setError(e instanceof Error ? e.message : String(e))
         } finally {
           setBusy(false)
+        }
+      }
+
+      async function startBrowserLogin() {
+        if (busy || loginBusy) return
+        setLoginBusy('start')
+        setLoginError(null)
+        try {
+          const res = await fetch(endpoint('plugins/dsh-connect-open-design/login-start'), { method: 'POST' })
+          const data = await res.json()
+          if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`)
+          await load()
+        } catch (e) {
+          setLoginError(e instanceof Error ? e.message : String(e))
+        } finally {
+          setLoginBusy(null)
+        }
+      }
+
+      async function cancelBrowserLogin(id) {
+        if (loginBusy) return
+        setLoginBusy(id)
+        setLoginError(null)
+        try {
+          const res = await fetch(`${endpoint('plugins/dsh-connect-open-design/login-cancel')}?id=${encodeURIComponent(id)}`, { method: 'POST' })
+          const data = await res.json()
+          if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`)
+          await load()
+        } catch (e) {
+          setLoginError(e instanceof Error ? e.message : String(e))
+        } finally {
+          setLoginBusy(null)
         }
       }
 
@@ -519,9 +560,38 @@ window.__ModuleLoader__.load({
                 ? h('button', { type: 'button', disabled: busy, onClick: () => { void deleteAccount(a.id) }, title: '删除这个账号', style: Object.assign({}, LINK_BTN, { color: ERROR_COLOR, fontSize: 11 }) }, '删除')
                 : null)
           })) : null,
-        h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginTop: 8 } },
-          h('span', { style: { opacity: 0.55, fontSize: 11 } }, '设置 → OpenDesign 可管理账号'),
-          h('button', { type: 'button', onClick: () => { void refreshAll() }, disabled: busy, style: LINK_BTN }, busy ? '刷新中…' : '刷新')))
+        h('div', { style: { marginTop: 8, paddingTop: 8, borderTop: CARD_BORDER, display: 'flex', flexDirection: 'column', gap: 6 } },
+          ...logins.map((l) => h('div', {
+            key: l.id,
+            style: { display: 'flex', flexDirection: 'column', gap: 4, padding: '6px 8px', borderRadius: 8, background: 'var(--dsw-alias-bg-layer-2, rgba(128,128,128,0.12))' },
+          },
+            h('div', { style: { fontWeight: 600, fontSize: 12 } }, `等待浏览器登录 · ${l.id}`),
+            l.url
+              ? h('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer', style: { color: 'var(--dsw-alias-brand-primary, #3b82f6)', wordBreak: 'break-all', fontSize: 11 } }, l.url)
+              : h('div', { style: { opacity: 0.65, fontSize: 11 } }, '正在生成登录链接…'),
+            l.code ? h('div', { style: { fontSize: 11 } }, 'Code: ', h('code', { style: { userSelect: 'all' } }, l.code)) : null,
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
+              l.url ? h('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer', style: Object.assign({}, LINK_BTN, { textDecoration: 'none' }) }, '在浏览器打开') : null,
+              h('button', {
+                type: 'button', disabled: !!loginBusy,
+                onClick: () => { void cancelBrowserLogin(l.id) },
+                style: Object.assign({}, LINK_BTN, { opacity: loginBusy ? 0.55 : 1 }),
+              }, loginBusy === l.id ? '取消中…' : '取消登录')))),
+          loginError ? h('div', { style: { color: ERROR_COLOR, fontSize: 11, whiteSpace: 'pre-wrap' } }, loginError) : null,
+          h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 } },
+            logins.length === 0
+              ? h('button', {
+                type: 'button', disabled: busy || !!loginBusy, title: '用浏览器登录另一个 OpenDesign / Vela 账号',
+                onClick: () => { void startBrowserLogin() },
+                style: Object.assign({}, LINK_BTN, { opacity: busy || loginBusy ? 0.55 : 1 }),
+              }, loginBusy === 'start' ? '正在生成登录链接…' : '添加账号（浏览器登录）')
+              : h('span', { style: { opacity: 0.55, fontSize: 11 } }, '登录完成后自动出现在账号列表'),
+            h('button', {
+              type: 'button', disabled: busy || !!loginBusy,
+              onClick: () => { void refreshAll() },
+              style: Object.assign({}, LINK_BTN, { opacity: busy || loginBusy ? 0.55 : 1 }),
+            }, busy ? '刷新中…' : '刷新')),
+          h('div', { style: { opacity: 0.55, fontSize: 11 } }, '设置 → OpenDesign 可管理账号')))
         if (ReactDOM && typeof ReactDOM.createPortal === 'function') overlay = ReactDOM.createPortal(card, document.body)
       }
 

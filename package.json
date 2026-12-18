@@ -1,6 +1,6 @@
 {
   "name": "dsh-connect-open-design",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "DeepSeek Harness model-provider plugin for the OpenDesign API (amr-link.open-design.ai), with multi-account switching, 5h Coding Plan quota pill + hover card, and a settings page",
   "license": "MIT",
   "homepage": "https://github.com/xingmanshuai/dsh-connect-open-design#readme",
