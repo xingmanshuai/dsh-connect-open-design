@@ -1,0 +1,47 @@
+# OpenDesign API as its own DSH provider bundle.
+# Uses the generic pi-ai adapter's single-route row so it can live in a separate
+# bundle without restating the profile's whole llm-pi-ai providers dict.
+- insert:
+    - id: llm-pi-ai-open-design
+      name: '@deepseek-ai/dsh-llm-pi-ai/provider'
+      config:
+        provider: open-design
+        displayName: Open Design
+        apiKeyEnv: OPEN_DESIGN_AMR_KEY
+        api: openai-completions
+        baseURL: https://amr-link.open-design.ai/v1
+        defaultContextWindow: 232000
+        defaultMaxTokens: 32000
+        streamIdleTimeoutMs: 60000
+        reasoning: low
+        compat:
+          thinkingFormat: deepseek
+          supportsReasoningEffort: true
+          promptCacheKeyMode: enabled
+        models:
+          - id: deepseek-v4.1-flash
+            name: DeepSeek V4.1 Flash (Open Design)
+            contextWindow: 328000
+            maxTokens: 128000
+            input:
+              - text
+              - image
+            reasoningEfforts:
+              off: off
+              low: low
+              high: high
+              max: max
+          - id: deepseek-v4.1-flash-1214
+            name: deepseek-v4.1-flash-1214
+            contextWindow: 1048000
+            maxTokens: 32000
+            input:
+              - text
+              - image
+            reasoningEfforts:
+              off: off
+              low: low
+              high: high
+              max: max
+    - id: dsh-connect-open-design
+      name: dsh-connect-open-design

@@ -1,0 +1,43 @@
+{
+  "name": "dsh-connect-open-design",
+  "version": "0.5.0",
+  "description": "DeepSeek Harness model-provider plugin for the OpenDesign API (amr-link.open-design.ai), with multi-account switching, 5h Coding Plan quota pill + hover card, and a settings page",
+  "license": "MIT",
+  "homepage": "https://github.com/xingmanshuai/dsh-connect-open-design#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xingmanshuai/dsh-connect-open-design.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xingmanshuai/dsh-connect-open-design/issues"
+  },
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    }
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "open-design",
+    "model-provider",
+    "multi-account",
+    "quota"
+  ]
+}
